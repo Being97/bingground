@@ -1773,9 +1773,15 @@ function onMessage(topic,payload){
   let m; try{ m=JSON.parse(payload.toString()); }catch(e){ return; }
   if(!m||!m.t) return;
 
-  /* 방 없애기 신호 — 일반 상태 처리보다 먼저 */
-  if(m.t==='roomClosed'){ onRoomClosed(m.room, m.by, m.closedAt); return; }
-  if(m.t==='state' && m.s && m.s.closed===true){ onRoomClosed(m.s.room, m.s.by, m.s.closedAt); return; }
+  /* 방 없애기 신호 — 현재 방장과 일치하는 명시적 종료만 허용 */
+  if(m.t==='roomClosed'){
+    if(!isAuthorizedClose(m.hostId,m.hostKey)){ diag('room close ignored: host mismatch'); return; }
+    onRoomClosed(m.room, m.by, m.closedAt); return;
+  }
+  if(m.t==='state' && m.s && m.s.closed===true){
+    if(!isAuthorizedClose(m.s.hostId,m.s.hostKey)){ diag('closed state ignored: host mismatch'); return; }
+    onRoomClosed(m.s.room, m.s.by, m.s.closedAt); return;
+  }
 
   if(m.t==='state'&&m.s){ applyRemoteState(m.s,m.from); return; }
 
@@ -1965,23 +1971,19 @@ if($('#homeCopy')) $('#homeCopy').onclick=copyInvite;
 function isExitModalOpen(){
   return !!($('#leaveRoomModal')?.classList.contains('show') || $('#closeRoomModal')?.classList.contains('show'));
 }
-function otherOnlineCount(){
-  const now=Date.now();
-  return Object.keys(peers).filter(k=>k!==CID && now-peers[k].ts<PRES_TTL).length;
+function isAuthorizedClose(hostId,hostKey){
+  if(S.hostId && String(hostId||'')!==String(S.hostId)) return false;
+  if(S.hostKey && String(hostKey||'')!==String(S.hostKey)) return false;
+  return true;
 }
 function leaveRoom(){
   if(!inRoom && !joined){ location.href=location.pathname; return; }
-  const emptyAfter=otherOnlineCount()===0;
   const m=$('#leaveRoomModal');
   if(!m){ confirmLeaveRoom(); return; }
   const title=$('#leaveRoomTitle'), msg=$('#leaveRoomMsg'), yes=$('#leaveRoomYes');
-  if(emptyAfter){
-    if(title) title.textContent='방을 나가고 없앨까요?';
-    if(msg) msg.textContent='지금 나가면 방에 아무도 남지 않아 방이 바로 없어져요.';
-    if(yes) yes.textContent='나가고 방 없애기';
-  } else if(hasHostRights){
+  if(hasHostRights){
     if(title) title.textContent='방에서 나갈까요?';
-    if(msg) msg.textContent='방장이 나가면 참가자 화면은 마지막 상태에서 멈춰요.';
+    if(msg) msg.textContent='방은 없어지지 않으며 같은 링크로 다시 들어올 수 있어요. 참가자 화면은 돌아올 때까지 마지막 상태에서 기다립니다.';
     if(yes) yes.textContent='방 나가기';
   } else {
     if(title) title.textContent='방에서 나갈까요?';
@@ -1994,25 +1996,6 @@ function closeLeaveRoomModal(){ const m=$('#leaveRoomModal'); if(m) m.classList.
 function confirmLeaveRoom(){
   closeLeaveRoomModal();
   if(!inRoom && !joined){ location.href=location.pathname; return; }
-  const emptyAfter=otherOnlineCount()===0;
-  if(emptyAfter && room){
-    const code=room, closedAt=Date.now();
-    const closedS={ room:code, closed:true, closedAt, by:'빈 방 자동 종료', hostId:S.hostId||CID, hostKey:S.hostKey||'',
-      epoch:S.epoch||closedAt, seq:(S.seq||1)+1, updatedAt:closedAt, br:brokerKey(),
-      players:[], spin:[], history:[], activeSpin:null, game:{phase:'idle'}, tele:{phase:'idle'}, viewPing:null };
-    const stateMsg={t:'state', from:CID, br:brokerKey(), s:closedS};
-    const c=client;
-    stopTimers(); clearTimeout(noStateTimer); attemptToken++;
-    try{ publish(TOPIC.msg,{t:'bye',cid:CID}); }catch(e){}
-    try{ publish(TOPIC.state, stateMsg, {qos:1, retain:true}); }catch(e){}
-    try{ broadcastClosed(code, stateMsg); }catch(e){}
-    markRoomClosed(code, closedAt);
-    forgetRoom(code);
-    resetRoomUI();
-    toast('아무도 남지 않아 방을 바로 없앴어요', 3600);
-    setTimeout(()=>{ try{ if(c) c.end(true); }catch(e){} },1500);
-    return;
-  }
   try{ publish(TOPIC.msg,{t:'bye',cid:CID}); }catch(e){}
   try{ if(client) client.end(true); }catch(e){}
   client=null; stopTimers();
@@ -3674,15 +3657,6 @@ function boot(){
     try{
       if(client&&client.connected){
         client.publish(TOPIC.msg,JSON.stringify({t:'bye',cid:CID}),{qos:0});
-        if(inRoom && room && otherOnlineCount()===0){
-          const closedAt=Date.now();
-          const closedS={ room, closed:true, closedAt, by:'빈 방 자동 종료', hostId:S.hostId||CID, hostKey:S.hostKey||'',
-            epoch:S.epoch||closedAt, seq:(S.seq||1)+1, updatedAt:closedAt, br:brokerKey(),
-            players:[], spin:[], history:[], activeSpin:null, game:{phase:'idle'}, tele:{phase:'idle'}, viewPing:null };
-          client.publish(TOPIC.state, JSON.stringify({t:'state', from:CID, br:brokerKey(), s:closedS}), {qos:0, retain:true});
-          markRoomClosed(room, closedAt);
-          forgetRoom(room);
-        }
       }
     }catch(e){}
   });
@@ -4657,41 +4631,6 @@ $('#clEndBtn').onclick=clEndGame;
 $('#clReopenBtn').onclick=clReopenGame;
 $('#clModalClose').onclick=clCloseVideoModal;
 $('#climbVidModal').onclick=e=>{ if(e.target===$('#climbVidModal')) clCloseVideoModal(); };
-
-/* 자동 검증용 훅 (UI에는 영향 없음) */
-window.__bg={
-  S,
-  get HG(){ return HG; },
-  get isHost(){ return hasHostRights; },
-  get connected(){ return !!(client&&client.connected); },
-  get broker(){ return BROKERS[liveIdx]&&BROKERS[liveIdx].name; },
-  get synced(){ return synced; },
-  get phase(){ return currentGame().phase; },
-  get myPick(){ return myPick.slice(); },
-  get room(){ return room; },
-  get inRoom(){ return inRoom; },
-  get view(){ return view; },
-  get rotation(){ return rotation; },
-  get totalRounds(){ return totalRoundsOf(currentGame()); },
-  get spinState(){ return spinState; },
-  get spinHistory(){ return S.history.slice(); },
-  evaluateHand, handCmp, startGame, startRound, goPick, goResult, nextRound, goFinal, setTotalRounds,
-  setView, goView, leaveRoom, renderHome,
-  openOdds, closeOdds, openPractice, closePractice, pgFinish,
-  get PG(){ return PG; },
-  get TP(){ return TP; },
-  get tele(){ return currentTele(); },
-  get climb(){ return currentClimb(); },
-  clAssignPlayer, clSetLeader, clAddTeam, clAutoSplit, clEndGame, clReopenGame, clRenameTeam, clSubmitMine, clCalcScore,
-  startTele, telePick, teleReveal, teleNext, teleFinal, teleReset, telePushToRoulette, setTeleHero, setTeleCount,
-  get viewPing(){ return S.viewPing; },
-  submit:(a,b)=>{ myPick=[a,b]; submitPick(); },
-  pushRank:()=>pushToRoulette('rank'),
-  pushEven:()=>pushToRoulette('even'),
-  openCloseRoom:openCloseRoomModal, closeCloseRoom:closeCloseRoomModal, closeRoomNow,
-  isRoomClosed, markRoomClosed, forgetRoom, closedMap,
-  diagLines
-};
 })();
 </script>
 </body>

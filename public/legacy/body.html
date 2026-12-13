@@ -1,0 +1,529 @@
+<div class="app">
+  <header class="topbar">
+    <div class="brand" id="brandHomeBtn" style="cursor:pointer" title="홈으로">
+      <div class="logo">🎲</div>
+      <div>Bing Ground<small>같은 방 · 같은 화면</small></div>
+    </div>
+    <div class="topright">
+      <div class="roomchip" id="roomChip" title="방 코드">
+        <span class="lab">ROOM</span><span class="code" id="roomCodeTxt">------</span>
+        <button class="iconbtn" id="copyBtn" title="초대 링크 복사">🔗</button>
+      </div>
+      <div class="pill" id="roleBadge">👑 방장</div>
+      <div class="pill st-wait" id="connBadge"><span class="dot"></span><span id="connTxt">연결 중…</span></div>
+      <div class="pill" id="peopleBadge" title="현재 접속자 수">👥 <span id="peopleTxt">1</span></div>
+      <button class="iconbtn danger hostonly hide" id="closeRoomBtn" title="방 없애기 (방장)" aria-label="방 없애기">🗑️</button>
+      <button class="iconbtn" id="soundBtn" title="소리 켜기/끄기">🔊</button>
+      <button class="iconbtn" id="leaveBtn" title="나가기">↩</button>
+    </div>
+  </header>
+
+  <!-- ================= 홈 ================= -->
+  <section class="view" id="view-home">
+    <section class="card hero" style="padding:18px 20px">
+      <div style="font-size:11.5px;font-weight:800;letter-spacing:.08em;color:var(--dim2);text-transform:uppercase;margin:0 0 10px">Contents</div>
+      <div class="heroMenus" style="margin-top:0">
+        <button class="bigmenu" data-goto="roulette">
+          <span class="ico">🎡</span><b>룰렛</b>
+        </button>
+        <button class="bigmenu" data-goto="game">
+          <span class="ico">🃏</span><b>기억포커</b>
+        </button>
+        <button class="bigmenu" data-goto="telepathy">
+          <span class="ico">🔮</span><b>텔레파시</b>
+        </button>
+        <button class="bigmenu" data-goto="climbing">
+          <span class="ico">🧗</span><b>팀대항 클라이밍</b>
+        </button>
+      </div>
+    </section>
+
+    <div class="homegrid">
+      <section class="card homecard" id="homeRoom">
+        <div id="homeJoinView">
+          <h2>방 만들기 · 입장</h2>
+          <label class="first" for="nickIn">내 닉네임</label>
+          <input class="txtin" id="nickIn" maxlength="12" placeholder="예: 준호" autocomplete="off" spellcheck="false">
+          <label for="joinCode">방 코드로 입장</label>
+          <div class="joincode">
+            <input class="txtin" id="joinCode" maxlength="6" placeholder="ABC123" autocomplete="off" spellcheck="false" inputmode="text">
+            <button class="btn primary" id="joinBtn">입장</button>
+          </div>
+          <div class="or">또는</div>
+          <label for="hostPassIn">새 방 개설 (방장 전용)</label>
+          <div class="joincode">
+            <input class="txtin" id="hostPassIn" type="password" maxlength="20" placeholder="개설 코드 입력" autocomplete="off">
+            <button class="btn mint" id="createBtn">＋ 새 방 만들기</button>
+          </div>
+          <div class="lobbyerr" id="lobbyErr"></div>
+          <div class="closednote hide" id="closedNote"></div>
+          <div class="recent" id="recentWrap"></div>
+        </div>
+        <div id="homeInRoom" class="hide">
+          <div class="roomline">
+            <div>
+              <div class="codelab">ROOM CODE</div>
+              <div class="bigcode" id="homeRoomCode">------</div>
+            </div>
+            <span class="pill st-on" style="padding:8px 13px"><span class="dot"></span><b id="homePeopleTxt">1</b>명 접속</span>
+          </div>
+          <div class="homeshare">
+            <div class="lab">초대 링크 (이 링크로 들어온 사람은 참가자로 함께 플레이)</div>
+            <div class="shareurl">
+              <input id="homeShareUrl" readonly value="">
+              <button class="btn primary" id="homeCopy">초대 링크 복사</button>
+            </div>
+            <p class="homenote">방장이 게임이나 룰렛을 열면 참가자 화면도 같이 따라가요.</p>
+          </div>
+          <div class="homeacts">
+            <button class="btn ghost" id="homeLeave">방 나가기</button>
+            <button class="btn danger hostonly" id="homeCloseRoom">🗑️ 방 없애기</button>
+          </div>
+          <p class="homenote warnnote hostonly">방장 전용 · 방을 없애면 접속한 모든 참가자가 나가고, 초대 링크도 더 이상 쓸 수 없어요.</p>
+        </div>
+      </section>
+
+      <section class="card homecard" id="homeLive">
+        <h2>접속자 <span class="cnt" id="homeLiveCnt">0명</span></h2>
+        <div class="homelist" id="homeLiveList"></div>
+        <div class="liveadmin hostonly" id="liveAdmin">
+          <div><b>방 관리</b><small>방 없애기는 되돌릴 수 없어요</small></div>
+          <button class="btn danger" id="homeCloseRoom2">🗑️ 방 없애기</button>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ================= 게임 선택 ================= -->
+  <section class="view" id="view-games">
+    <section class="card gameshead">
+      <h2>게임 고르기</h2>
+      <p id="gamesSub">하고 싶은 게임을 먼저 골라 주세요 · 방장이 고르면 참가자 화면도 같이 넘어가요</p>
+    </section>
+    <div class="gamegrid">
+      <button class="gamecard" id="openMemory">
+        <svg class="pokerart" viewBox="0 0 220 124" role="img" aria-label="포커 카드와 칩 일러스트">
+          <defs>
+            <linearGradient id="pkCardLight" x1="0" y1="0" x2=".4" y2="1">
+              <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e1e6f7"/>
+            </linearGradient>
+            <linearGradient id="pkCardRose" x1="0" y1="0" x2=".4" y2="1">
+              <stop offset="0" stop-color="#fff8fa"/><stop offset="1" stop-color="#ffe5ea"/>
+            </linearGradient>
+            <radialGradient id="pkGlow" cx="50%" cy="46%" r="52%">
+              <stop offset="0" stop-color="#7c6cff" stop-opacity=".5"/>
+              <stop offset=".6" stop-color="#7c6cff" stop-opacity=".14"/>
+              <stop offset="1" stop-color="#7c6cff" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="pkChipA" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#8f80ff"/><stop offset="1" stop-color="#5b4bd8"/>
+            </linearGradient>
+            <linearGradient id="pkChipB" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#33e2ff"/><stop offset="1" stop-color="#0a9ec4"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="112" cy="62" rx="100" ry="56" fill="url(#pkGlow)"/>
+          <g transform="translate(116 58) rotate(-14)">
+            <rect x="-31" y="-44" width="62" height="88" rx="9" fill="url(#pkCardRose)" stroke="#eeafba" stroke-width="1.2"/>
+            <text x="-23" y="-23" font-size="16" font-weight="800" fill="#e03b52" font-family="-apple-system,system-ui,sans-serif">A</text>
+            <text x="-23" y="-11" font-size="12" fill="#e03b52" font-family="-apple-system,system-ui,sans-serif">♥</text>
+            <text x="0" y="22" text-anchor="middle" font-size="38" fill="#f26a80" font-family="-apple-system,system-ui,sans-serif">♥</text>
+          </g>
+          <g transform="translate(148 58) rotate(11)">
+            <rect x="-31" y="-44" width="62" height="88" rx="9" fill="url(#pkCardLight)" stroke="#b9c3e4" stroke-width="1.2"/>
+            <text x="-23" y="-23" font-size="16" font-weight="800" fill="#1b2038" font-family="-apple-system,system-ui,sans-serif">K</text>
+            <text x="-23" y="-11" font-size="12" fill="#1b2038" font-family="-apple-system,system-ui,sans-serif">♠</text>
+            <text x="0" y="22" text-anchor="middle" font-size="38" fill="#2a3160" font-family="-apple-system,system-ui,sans-serif">♠</text>
+          </g>
+          <g transform="translate(52 98)">
+            <circle r="19" fill="url(#pkChipA)" stroke="#171138" stroke-width="1.4"/>
+            <circle r="14.4" fill="none" stroke="#efe9ff" stroke-width="4.6" stroke-dasharray="6 7.4" opacity=".92"/>
+            <circle r="7" fill="#171138" opacity=".32"/>
+          </g>
+          <g transform="translate(82 103)">
+            <circle r="15" fill="url(#pkChipB)" stroke="#062a36" stroke-width="1.2"/>
+            <circle r="11.2" fill="none" stroke="#d8fbff" stroke-width="4" stroke-dasharray="5 6.4" opacity=".9"/>
+            <circle r="5.4" fill="#062a36" opacity=".35"/>
+          </g>
+        </svg>
+        <b>기억포커</b>
+        <small>4×4 카드를 외워 높은 족보를 만드는 게임</small>
+      </button>
+      <button class="gamecard" id="openTelepathy">
+        <svg class="pokerart" viewBox="0 0 220 124" role="img" aria-label="취향 텔레파시 VS 일러스트">
+          <defs>
+            <radialGradient id="tpGlow" cx="50%" cy="48%" r="54%">
+              <stop offset="0" stop-color="#00d4ff" stop-opacity=".42"/>
+              <stop offset=".55" stop-color="#ff5c7a" stop-opacity=".18"/>
+              <stop offset="1" stop-color="#00d4ff" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="tpCardA" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#453a8a"/><stop offset="1" stop-color="#1e1947"/>
+            </linearGradient>
+            <linearGradient id="tpCardB" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#0e5b73"/><stop offset="1" stop-color="#0b2840"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="110" cy="62" rx="100" ry="54" fill="url(#tpGlow)"/>
+          <g transform="translate(62 62) rotate(-7)">
+            <rect x="-34" y="-38" width="68" height="76" rx="13" fill="url(#tpCardA)" stroke="#9a8dff" stroke-width="1.5"/>
+            <text x="0" y="-4" text-anchor="middle" font-size="26">🍜</text>
+            <text x="0" y="21" text-anchor="middle" font-size="11.5" font-weight="900" fill="#e9e6ff" font-family="-apple-system,system-ui,sans-serif">짜장면</text>
+          </g>
+          <g transform="translate(158 62) rotate(7)">
+            <rect x="-34" y="-38" width="68" height="76" rx="13" fill="url(#tpCardB)" stroke="#3ee5ff" stroke-width="1.5"/>
+            <text x="0" y="-4" text-anchor="middle" font-size="26">🍲</text>
+            <text x="0" y="21" text-anchor="middle" font-size="11.5" font-weight="900" fill="#d8fbff" font-family="-apple-system,system-ui,sans-serif">짬뽕</text>
+          </g>
+          <g transform="translate(110 62)">
+            <circle r="17" fill="#10162e" stroke="#ffd166" stroke-width="2"/>
+            <text x="0" y="5" text-anchor="middle" font-size="12.5" font-weight="900" fill="#ffd166" font-family="-apple-system,system-ui,sans-serif">VS</text>
+          </g>
+          <text x="110" y="22" text-anchor="middle" font-size="15">💘</text>
+        </svg>
+        <b>취향 텔레파시</b>
+        <small>주인공과 같은 취향을 고르면 +1점! 점수 비율로 룰렛까지</small>
+      </button>
+    </div>
+  </section>
+
+  <!-- ================= 룰렛 ================= -->
+  <section class="view" id="view-roulette">
+    <div class="grid2">
+      <section class="card wheelcard">
+        <div class="whead">
+          <div style="display:flex;align-items:center;gap:8px">
+            <button class="btn ghost hostonly" data-goto="home" style="padding:5px 10px;font-size:12px">← 홈</button>
+            <h2>룰렛</h2>
+          </div>
+          <div class="sub" id="wheelSub">비율이 클수록 넓게 · 순위 그대로</div>
+        </div>
+        <div class="stage" id="stage">
+          <canvas id="wheel"></canvas>
+          <div class="pointer"></div>
+          <button class="spinbtn" id="spinBtn">돌리기<small>SPIN</small></button>
+        </div>
+        <p class="whint" id="wheelHint">방장이 돌리면 모든 화면이 같이 돌아가요</p>
+        <div class="history">
+          <h3>최근 당첨</h3>
+          <div class="hlist" id="hlist"><span class="hempty">아직 결과가 없어요</span></div>
+        </div>
+      </section>
+
+      <aside class="card panel">
+        <div class="phead">
+          <h2>참가자</h2><span class="cnt" id="pcnt">0명</span>
+          <span class="spacer"></span>
+          <span class="roletag host" id="roleTag">방장</span>
+        </div>
+        <div class="notice info show" id="playerNotice">👀 <b>참가자</b> · 방장이 비율을 바꾸면 실시간으로 반영돼요</div>
+        <div class="notice warn" id="hostGoneNotice">⚠️ 방장 연결이 끊겼어요 · 마지막 화면을 보여주는 중</div>
+
+        <div class="editor hostonly" id="editor">
+          <div class="elab"><b>이름 : 비율</b> 로 입력</div>
+          <textarea id="bulkTa" spellcheck="false" autocomplete="off" autocapitalize="off"
+            placeholder="김민지 : 3&#10;이준호 : 2&#10;박서연 : 1"></textarea>
+          <div class="erow">
+            <span class="ehint" id="editorHint">한 줄에 한 명 · 비율을 생략하면 1</span>
+            <button class="btn primary" id="applyBtn">적용</button>
+          </div>
+        </div>
+
+        <div class="plist" id="plist"></div>
+        <div class="footnote">
+          비율은 <b>0.1 ~ 100</b> 사이 값이에요. 부채꼴 각도와 당첨 확률이 비율에 그대로 비례합니다.<br>
+          회전은 <b>방장만</b> 할 수 있어요.
+        </div>
+        <div class="sharebox hostonly" id="shareBox">
+          <div class="lab">초대 링크 (이 링크로 들어온 사람은 참가자로 함께 플레이)</div>
+          <div class="shareurl">
+            <input id="shareUrl" readonly value="">
+            <button class="btn" id="shareCopy">복사</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+    <div class="mobspin"><button class="btn primary" id="spinBtn2">🎡 돌리기</button></div>
+  </section>
+
+  <!-- ================= 게임 ================= -->
+  <section class="view" id="view-game">
+    <div class="gamebar">
+      <button class="btn ghost hostonly" id="backToGames">← 홈</button>
+      <div class="gamebarTitle"><span>🃏</span><b>기억포커</b><span class="tag" id="roundTag">3라운드</span></div>
+      <span style="flex:1"></span>
+      <button class="btn ghost" id="openOdds">📖 포커 족보 보기</button>
+      <button class="btn ghost" id="openPractice">🧪 연습게임</button>
+    </div>
+    <div class="gamewrap">
+      <section class="card gcard">
+        <div class="ghead">
+          <span class="roundpill">라운드 <b id="roundTxt">-</b>/<span id="roundTotal">3</span></span>
+          <span class="phasepill" id="phaseTxt">대기</span>
+          <span class="tm" id="timerTxt">--</span>
+        </div>
+        <div class="progress"><i id="phaseBar"></i></div>
+        <div class="shared" id="sharedWrap"></div>
+        <p class="ghintline" id="gHint">방장이 게임을 시작하면 모두 함께 시작해요</p>
+        <div class="board" id="board"></div>
+        <div class="gacts" id="gacts"></div>
+        <div class="resultwrap hide" id="resultWrap"></div>
+        <details class="rules">
+          <summary>기억포커 규칙 보기</summary>
+          <ul>
+            <li><b>1단계</b> 52장 중 무작위 16장이 4×4로 <b>설정한 외우기 시간(기본 10초)</b> 동안 공개됩니다. 위치 라벨(A~P)과 함께 외우세요. <b>외우기 시간은 방장이 5·10·15·20·30초 중에 고를 수 있어요.</b></li>
+            <li><b>2단계</b> 16장이 모두 뒤집히고, 남은 덱에서 뽑은 <b>공유 카드 3장</b>이 공개됩니다.
+              뒤집힌 16칸 중 <b>2칸</b>을 골라 제출하면 공유 3장 + 내 2장 = <b>5장 포커 패</b>가 완성됩니다. 위치 선택 시간은 <b>30초 고정</b>이에요.</li>
+            <li><b>순위</b> 족보가 높은 순서. <b>같은 족보면 더 빨리 제출한 사람</b>이 위. 미제출은 최하위.</li>
+            <li><b>총 라운드</b> 합산해 순위 합이 <b>가장 낮은 사람이 1등</b> (동점이면 제출 시간 합이 빠른 사람). 라운드 수는 방장이 <b>1~10라운드</b> 중에 정해요(기본 3라운드).</li>
+            <li>끝나면 <b>순위 비율대로 룰렛에 넣기</b>로 옮길 수 있어요. <b>1등이 가장 넓은 비율(N배)</b>, 꼴등이 1배로 들어갑니다.</li>
+          </ul>
+        </details>
+      </section>
+
+      <aside class="card gpanel">
+        <h3>참가자 <span class="cnt" id="rosterCnt">0명</span></h3>
+        <div class="roster" id="roster"></div>
+        <div class="sep"></div>
+        <h3>누적 순위 <span class="cnt" id="standCnt">-</span></h3>
+        <div id="standWrap"><div class="pempty">아직 라운드 결과가 없어요.</div></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= 취향 텔레파시 ================= -->
+  <section class="view" id="view-telepathy">
+    <div class="gamebar">
+      <button class="btn ghost hostonly" id="tpBackToGames">← 홈</button>
+      <div class="gamebarTitle"><span>💘</span><b>취향 텔레파시</b><span class="tag" id="tpRoundTag">10문항</span></div>
+      <span style="flex:1"></span>
+    </div>
+    <div class="gamewrap">
+      <section class="card gcard">
+        <div class="ghead">
+          <span class="roundpill">질문 <b id="tpQTxt">-</b>/<span id="tpQTotal">10</span></span>
+          <span class="phasepill" id="tpPhaseTxt">대기</span>
+          <span class="tm" id="tpTimerTxt">--</span>
+        </div>
+        <div class="progress"><i id="tpBar"></i></div>
+        <p class="ghintline" id="tpHint">방장이 주인공을 지정하고 시작하면 모두 함께 골라요</p>
+        <div id="tpBody"></div>
+        <div class="gacts" id="tpActs"></div>
+        <details class="rules">
+          <summary>취향 텔레파시 규칙 보기</summary>
+          <ul>
+            <li><b>1단계</b> 방장이 접속자 중 <b>주인공 1명</b>과 질문 수(기본 10개)를 정하고 시작합니다.</li>
+            <li><b>2단계</b> 매 문항마다 두 가지 선택지(예: 짜장면 vs 짬뽕)가 뜨면 주인공을 포함한 모두가 하나씩 고릅니다.</li>
+            <li><b>점수</b> 주인공과 <b>같은 답을 고른 사람만 +1점</b>, 다른 답이나 미선택은 0점입니다.</li>
+            <li><b>룰렛 연동</b> 모든 질문이 끝나면 주인공을 제외한 참가자들의 <b>누적 점수 비율 그대로</b> 룰렛에 들어가요.</li>
+          </ul>
+        </details>
+      </section>
+
+      <aside class="card gpanel">
+        <h3>참가자 <span class="cnt" id="tpRosterCnt">0명</span></h3>
+        <div class="roster" id="tpRoster"></div>
+        <div class="sep"></div>
+        <h3>누적 점수 <span class="cnt" id="tpStandCnt">-</span></h3>
+        <div id="tpStandWrap"><div class="pempty">아직 진행된 질문이 없어요.</div></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ================= 클라이밍 ================= -->
+  <section class="view" id="view-climbing">
+    <div class="cl-stack">
+      <section class="card cl-top">
+        <div class="cl-top-l">
+          <div class="cl-ico">🧗</div>
+          <div>
+            <h2>클라이밍 팀 대결</h2>
+            <p id="clSub">완등 난이도(1~9) + 만 나이(십의 자리) + 성별(여 +1 / 남 0)</p>
+          </div>
+        </div>
+        <div class="cl-top-r">
+          <button class="btn ghost hostonly" data-goto="home" style="padding:7px 11px;font-size:12px">← 홈</button>
+          <span class="pill st-on" id="clPhasePill"><span class="dot"></span><span id="clPhaseTxt">진행 중</span></span>
+          <button class="btn primary hostonly" id="clEndBtn">🏁 게임 종료</button>
+          <button class="btn ghost hostonly hide" id="clReopenBtn">🔄 다시 진행</button>
+        </div>
+      </section>
+
+      <section class="card cl-winner hide" id="clWinnerCard">
+        <div class="k">FINAL RESULT</div>
+        <div class="t" id="clWinnerTitle">-</div>
+        <div class="s" id="clWinnerSub">-</div>
+        <div class="cl-ranks" id="clWinnerRanks"></div>
+      </section>
+
+      <section class="cl-teams" id="clTeamsGrid"></section>
+
+      <div class="cl-grid2">
+        <section class="card cl-card">
+          <h3>내 기록 · 영상 올리기 <small id="clMyTeamTag">조 배정 대기 중</small></h3>
+          <div class="cl-form">
+            <div class="cl-row2">
+              <div class="cl-field">
+                <label for="clAgeIn">만 나이</label>
+                <div class="cl-agewrap">
+                  <input class="txtin" id="clAgeIn" type="number" min="1" max="99" inputmode="numeric" placeholder="예: 29">
+                  <span class="cl-bonus" id="clAgeBonus">+0점</span>
+                </div>
+              </div>
+              <div class="cl-field">
+                <label>성별</label>
+                <div class="cl-seg">
+                  <button type="button" class="cl-segbtn on" data-clgender="M">남자 (+0)</button>
+                  <button type="button" class="cl-segbtn" data-clgender="F">여자 (+1)</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="cl-field">
+              <label>완등 난이도 (1 쉬움 ~ 9 어려움)</label>
+              <div class="cl-diffs" id="clDiffGrid"></div>
+            </div>
+
+            <div class="cl-scorebox">
+              <span id="clScoreFormula">난이도 5 + 나이 0 + 성별 0</span>
+              <b id="clScorePreview">5점</b>
+            </div>
+
+            <div class="cl-vidup">
+              <div class="cl-vidup-row">
+                <input type="file" id="clVidFile" accept="video/*" style="display:none">
+                <button type="button" class="btn ghost" id="clVidPickBtn">📹 영상 파일 올리기</button>
+                <button type="button" class="btn ghost" id="clVidLinkToggle">🔗 링크 입력</button>
+              </div>
+              <div id="clVidLinkWrap" class="hide" style="display:flex;gap:6px">
+                <input class="txtin" id="clVidUrlIn" placeholder="영상 URL 입력" autocomplete="off">
+              </div>
+              <div class="cl-vidstatus" id="clVidStatus"></div>
+            </div>
+
+            <button type="button" class="btn mint" id="clSubmitBtn">✅ 내 기록 저장</button>
+          </div>
+        </section>
+
+        <section class="card cl-card hostonly" id="clAdminCard">
+          <h3>방장 · 조 배분 및 조장 지정 <small id="clAdminCnt">0명</small></h3>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px">
+            <button type="button" class="btn ghost" id="clAddTeamBtn">＋ 조 추가</button>
+            <button type="button" class="btn ghost" id="clAutoSplitBtn">🎲 랜덤 균등 배분</button>
+          </div>
+          <div class="cl-admin-list" id="clAdminList"></div>
+        </section>
+      </div>
+
+      <section class="card cl-card">
+        <div class="cl-gal-head">
+          <h3 style="margin:0">🎬 전체 운동 영상 <small id="clGalCnt">0개</small></h3>
+          <div class="cl-pickchips" id="clGalFilters"></div>
+        </div>
+        <div class="cl-gal" id="clGalGrid"></div>
+      </section>
+    </div>
+  </section>
+</div>
+
+<!-- 클라이밍 영상 보기 -->
+<div class="modal" id="climbVidModal">
+  <div class="modalcard cl-vmodal">
+    <div class="oddshead" style="margin-bottom:10px">
+      <b id="clModalTitle">🧗 완등 영상</b>
+      <button class="iconbtn" id="clModalClose" title="닫기">✕</button>
+    </div>
+    <video id="clModalVideo" controls playsinline class="hide"></video>
+    <div id="clModalFallback" class="hide" style="padding:20px;text-align:center;background:rgba(255,255,255,.04);border-radius:12px">
+      <p style="margin:0 0 12px;font-size:13px;color:var(--muted)">외부 링크 또는 새 창에서 여는 영상이에요.</p>
+      <a class="btn primary" id="clModalExtLink" href="#" target="_blank" rel="noopener">🔗 영상 열기</a>
+    </div>
+    <div id="clModalMeta" style="margin-top:10px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"></div>
+  </div>
+</div>
+
+<!-- 룰렛 결과 -->
+<div class="modal" id="modal">
+  <div class="modalcard">
+    <div class="crown">🎉</div>
+    <div class="k">당 첨 자</div>
+    <div class="winner" id="winName">-</div>
+    <div class="p" id="winProb">-</div>
+    <div class="acts">
+      <button class="btn hostonly" id="againBtn">한 번 더</button>
+      <button class="btn primary" id="closeBtn">확인</button>
+    </div>
+  </div>
+</div>
+<!-- 포커 족보 안내 -->
+<div class="modal" id="odds">
+  <div class="modalcard oddscard">
+    <div class="oddshead">
+      <b>🃏 포커 족보</b>
+      <button class="iconbtn" id="oddsClose" title="닫기">✕</button>
+    </div>
+    <p class="oddsnote">공유 카드 3장 + 내가 고른 2칸 = 5장으로 겨루고, 강한 순서대로 보여줘요.</p>
+    <div class="oddslist" id="oddsList"></div>
+    <div class="oddstie">
+      <b>동점 처리</b>
+      <ul>
+        <li>족보가 같으면 <b>족보를 만든 카드</b>가 높은 쪽이 위 (예: K 풀하우스 &gt; 9 풀하우스)</li>
+        <li>그것도 같으면 <b>키커</b>(남는 카드)가 높은 쪽이 위</li>
+        <li>무늬(♠♥♦♣) 사이의 우열은 없어요</li>
+        <li>기억포커에서는 5장이 <b>완전히 같은 패</b>면 <b>더 빨리 제출한 사람</b>이 위</li>
+        <li>미제출은 라운드 최하위예요</li>
+      </ul>
+    </div>
+    <button class="btn primary" id="oddsOk" style="width:100%;margin-top:12px">확인</button>
+  </div>
+</div>
+
+<!-- 연습게임 (내 브라우저 로컬) -->
+<div class="modal" id="practice">
+  <div class="modalcard pgcard">
+    <div class="pghead">
+      <div class="pgtitle">🧠 연습게임 <small>혼자 1판</small></div>
+      <span class="pgphase" id="pgPhase">카드 공개</span>
+      <span class="pgtm" id="pgTm">--</span>
+      <button class="iconbtn" id="pgClose" title="닫기">✕</button>
+    </div>
+    <div class="progress"><i id="pgBar"></i></div>
+    <p class="pghint" id="pgHint">16장을 외우세요</p>
+    <div class="shared" id="pgShared"></div>
+    <div class="pgresult hide" id="pgResult"></div>
+    <div class="board pboard" id="pgBoard"></div>
+    <div class="pgacts" id="pgActs"></div>
+  </div>
+</div>
+
+<!-- 방 없애기 확인 -->
+<div class="modal" id="closeRoomModal">
+  <div class="modalcard closecard">
+    <div class="crown">🗑️</div>
+    <div class="k">방 없애기</div>
+    <div class="winner">정말 방을 없앨까요?</div>
+    <div class="p" id="closeRoomMsg">접속한 모든 참가자도 나가게 됩니다. 되돌릴 수 없어요.</div>
+    <div class="acts">
+      <button class="btn ghost" id="closeRoomNo">취소</button>
+      <button class="btn danger" id="closeRoomYes">방 없애기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 방 나가기 확인 -->
+<div class="modal" id="leaveRoomModal">
+  <div class="modalcard closecard">
+    <div class="crown">↩️</div>
+    <div class="k">방 나가기</div>
+    <div class="winner" id="leaveRoomTitle">방에서 나갈까요?</div>
+    <div class="p" id="leaveRoomMsg">현재 방에서 나가고 홈으로 돌아갈까요?</div>
+    <div class="acts">
+      <button class="btn ghost" id="leaveRoomNo">취소</button>
+      <button class="btn danger" id="leaveRoomYes">방 나가기</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="confetti"></canvas>
+<div class="toast" id="toast"></div>
+<div id="debug"></div>

@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Bing Ground · 룰렛 & 기억포커",
+  title: "BingGround",
   description: "같은 방에서 함께 즐기는 실시간 파티 게임",
   icons: { icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='86'>🎲</text></svg>" },
 };
